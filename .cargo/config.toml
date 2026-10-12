@@ -1,0 +1,23 @@
+# Cargo configuration — applied to every cargo invocation in this repository.
+#
+# WHY `incompatible-rust-versions = "fallback"`
+# ---------------------------------------------
+# The default (`allow`) makes the resolver pick the newest version of every
+# transitive dependency, even when that version declares an MSRV above the one
+# we build with. That is fine for a library that tracks stable, and fatal here:
+# a routine `cargo test` pulled in `toml_datetime 1.1.2`, whose manifest uses
+# `edition2024`, which Cargo 1.84 cannot even *parse*:
+#
+#     error: feature `edition2024` is required
+#
+# The same thing would happen inside `cargo build-sbf`, because the Solana
+# platform tools for 2.1.x carry their own (older) rustc for the SBF target
+# while still driving the host Cargo — so a too-new host-side proc-macro
+# dependency breaks the on-chain build too.
+#
+# `fallback` tells the resolver to prefer the newest version that is still
+# compatible with the declared `rust-version`, rather than failing later. This
+# is a supported, documented Cargo mode (stabilised in 1.84), not a workaround,
+# and it keeps the pin in `rust-toolchain.toml` meaningful.
+[resolver]
+incompatible-rust-versions = "fallback"

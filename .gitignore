@@ -1,0 +1,49 @@
+# ---- Rust / Anchor ----
+target/
+**/target/
+.anchor/
+test-ledger/
+*.so
+!programs/**/tests/**/*.so
+
+# ---- Node ----
+node_modules/
+.pnpm-store/
+.npm/
+.tsbuild/
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---- Next.js app ----
+app/.next/
+app/out/
+app/.vercel/
+app/.turbo/
+app/next-env.d.ts
+
+# ---- Keys and secrets ----
+# Never commit a keypair. This is the one entry that actually matters.
+*.json.bak
+id.json
+keypair.json
+*-keypair.json
+.env
+.env.*
+!.env.example
+!app/.env.example
+
+# ---- Editors / OS ----
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# ---- Verification artefacts ----
+/coverage/
+/loc-report.json

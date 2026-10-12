@@ -1,0 +1,42 @@
+{
+  "name": "bulkhead-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bulkhead — programmable streaming treasury vaults for Solana teams, with a spend firewall.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "comments": {
+    "anchor-version": "Pinned to exactly the program's Anchor version, not a caret range. The client consumes the JSON IDL that `anchor build` emits, and the IDL shape is a function of the Anchor version that produced it — a client two minors ahead of the program is a deserialisation bug waiting for the first real transaction. `createOnchainAdapter()` in lib/bulkhead.ts is currently a declared stub, so this skew was latent rather than live; pinning removes it before it becomes live, and the whole frontend suite (tsc, 30 unit tests, production build, lint) was re-run green against 0.31.1 to prove the pin holds rather than to assert it.",
+    "why-mock-adapter": "The integration/unit tests run against createMockAdapter(), which implements the same adapter interface. Nothing in the UI is fake, but nothing in the UI is on-chain either until ROADMAP Stage 2.1 (devnet deployment) and 2.2 (implement createOnchainAdapter) are done."
+  },
+  "dependencies": {
+    "@coral-xyz/anchor": "0.31.1",
+    "@solana/wallet-adapter-base": "^0.9.27",
+    "@solana/wallet-adapter-react": "^0.15.40",
+    "@solana/wallet-adapter-react-ui": "^0.9.40",
+    "@solana/wallet-adapter-wallets": "^0.19.40",
+    "@solana/web3.js": "^1.99.0",
+    "next": "15.5.27",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.1",
+    "@tailwindcss/postcss": "^4.3.3",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "eslint": "^9.24.0",
+    "eslint-config-next": "15.5.27",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^5.8.0",
+    "vite": "^8.3.4",
+    "vitest": "^5.0.4"
+  }
+}

@@ -1,0 +1,25 @@
+# Line-ending policy.
+#
+# This repository is developed on Windows and built on Linux (GitHub Actions,
+# and the Dockerfile). Without an explicit policy, a Windows checkout can commit
+# CRLF into files whose consumers care: the `Dockerfile` is read line-wise by the
+# builder, and `cargo fmt --check` is a CI gate whose result should not depend on
+# which machine committed the file.
+#
+# Normalise everything to LF in the repository, and let each platform deal with
+# its own working-tree convention.
+* text=auto eol=lf
+
+# Never munge these. `*.so` matters most: the program binary is an audit
+# artefact, and a line-ending "fix" applied to it would change its hash — which
+# is precisely the kind of difference the reproducibility claim in the Dockerfile
+# asks a reviewer to investigate.
+*.so binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary

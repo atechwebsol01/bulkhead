@@ -1,0 +1,77 @@
+[package]
+name = "bulkhead"
+version = "0.1.0"
+description = "Bulkhead — programmable streaming treasury vaults for Solana, with a spend firewall"
+edition = "2021"
+# Explicit, and lower than the newest crates want on purpose: this is the MSRV
+# the resolver honours (see `.cargo/config.toml`). Bumping it silently changes
+# which dependency versions are selected, which changes the audited artefact.
+rust-version = "1.84"
+license = "MIT"
+repository = "https://github.com/bulkhead-labs/bulkhead"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "bulkhead"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+
+[dependencies]
+# Exact pins. `0.31.1` would be a caret range and would silently float to
+# 0.31.2 (it did, on the first build), which changes the compiled program
+# without changing anything in this repository. An audited artefact should not
+# move under its own feet.
+anchor-lang = { version = "=0.31.1" }
+# `token` supplies `spl_token::ID`; `token_2022` supplies the `token_interface`
+# module that the program actually uses. Everything else (associated-token,
+# metadata, token extensions, mint) is switched off deliberately: Bulkhead
+# never derives an ATA, never touches token metadata and never parses mint
+# extensions, so those dependencies should not be part of the audit surface.
+anchor-spl = { version = "=0.31.1", default-features = false, features = [
+    "token",
+    "token_2022",
+] }
+# Declared *only* to pin the Solana crate family. `anchor-lang 0.31.1` asks for
+# `solana-program = "2"` — an unbounded caret range — which, resolved against a
+# crates.io index roughly eighteen months newer than Anchor 0.31.1, selected
+# `solana-program 2.3.0`. That is not the Solana this program is built and
+# tested against: `Anchor.toml` declares `solana_version = "2.1.21"`, and until
+# now nothing enforced it. The mismatch was not cosmetic. 2.3.x pulls in the
+# 2026 generation of the RustCrypto crates (`digest 0.11`, `crypto-common 0.2`,
+# `hybrid-array`) and `blake3 1.8`, several of which declare `edition2024`,
+# which the pinned 1.84 toolchain cannot parse and the Solana 2.1.x
+# platform-tools rustc certainly cannot build.
+#
+# Pinning it here is the mechanism that makes the version declared in
+# `Anchor.toml` real, so the lockfile below describes one coherent toolchain
+# era rather than an accidental mixture.
+solana-program = "=2.1.21"
+
+[dev-dependencies]
+
+# NOTE: `[profile.*]` lives in the workspace root manifest. Declaring it here as
+# well produces "profiles for the non root package will be ignored" on every
+# build, which trains people to ignore compiler output.
+
+[lints.rust]
+# Anchor 0.31.x's macros expand `cfg(feature = "anchor-debug")`,
+# `cfg(feature = "custom-panic")` and `cfg(target_os = "solana")` into the
+# *consumer* crate, while the feature list they expect belongs to `anchor-lang`.
+# Left alone, this crate emits 31 `unexpected_cfgs` warnings about Anchor's
+# internals — which is quota for `clippy -D warnings` and, worse, trains readers
+# to skim output that might contain a real finding. Declaring the foreign cfgs
+# here is the precise fix; adding empty `anchor-debug`/`custom-panic` features
+# would silence the warning by inventing configuration that does nothing.
+unexpected_cfgs = { level = "warn", check-cfg = [
+    'cfg(feature, values("anchor-debug"))',
+    'cfg(feature, values("custom-panic"))',
+    'cfg(feature, values("custom-heap"))',
+    'cfg(target_os, values("solana"))',
+] }

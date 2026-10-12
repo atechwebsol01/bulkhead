@@ -1,0 +1,197 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   Bulkhead design tokens
+   Dark-first, one restrained accent (vault amber). Light variant is a real
+   palette, not an inverted one: warmer surfaces, darker text, same accent hue
+   pushed toward readability on white.
+   ========================================================================== */
+
+@theme {
+  /* Canvas + layered surfaces */
+  --color-canvas: oklch(0.155 0.012 264);
+  --color-surface: oklch(0.196 0.014 264);
+  --color-surface-2: oklch(0.235 0.016 264);
+  --color-surface-3: oklch(0.278 0.018 264);
+  --color-border: oklch(0.315 0.016 264);
+  --color-border-strong: oklch(0.4 0.018 264);
+
+  /* Text */
+  --color-text: oklch(0.965 0.004 264);
+  --color-muted: oklch(0.735 0.012 264);
+  --color-faint: oklch(0.6 0.012 264);
+
+  /* Accent — "vault" amber */
+  --color-accent: oklch(0.783 0.156 72);
+  --color-accent-strong: oklch(0.86 0.17 78);
+  --color-accent-dim: oklch(0.5 0.1 72);
+  --color-accent-contrast: oklch(0.2 0.03 70);
+
+  /* Semantic */
+  --color-success: oklch(0.75 0.16 152);
+  --color-success-dim: oklch(0.42 0.09 152);
+  --color-warn: oklch(0.83 0.15 88);
+  --color-warn-dim: oklch(0.45 0.09 88);
+  --color-danger: oklch(0.66 0.2 22);
+  --color-danger-dim: oklch(0.42 0.12 22);
+  --color-info: oklch(0.74 0.11 240);
+
+  --color-focus: oklch(0.83 0.14 78);
+
+  /* Type */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, "Cascadia Mono", monospace;
+
+  --radius-card: 14px;
+  --radius-control: 9px;
+
+  --shadow-card: 0 1px 0 0 oklch(1 0 0 / 0.03) inset, 0 12px 30px -18px oklch(0 0 0 / 0.7);
+  --shadow-pop: 0 24px 60px -24px oklch(0 0 0 / 0.8);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --color-canvas: oklch(0.975 0.004 90);
+    --color-surface: oklch(1 0 0);
+    --color-surface-2: oklch(0.968 0.005 90);
+    --color-surface-3: oklch(0.944 0.007 90);
+    --color-border: oklch(0.892 0.008 90);
+    --color-border-strong: oklch(0.8 0.012 85);
+
+    --color-text: oklch(0.255 0.014 264);
+    --color-muted: oklch(0.46 0.014 264);
+    --color-faint: oklch(0.58 0.012 264);
+
+    --color-accent: oklch(0.62 0.145 62);
+    --color-accent-strong: oklch(0.55 0.15 58);
+    --color-accent-dim: oklch(0.86 0.06 72);
+    --color-accent-contrast: oklch(0.99 0.01 80);
+
+    --color-success: oklch(0.52 0.13 152);
+    --color-success-dim: oklch(0.9 0.05 152);
+    --color-warn: oklch(0.6 0.13 78);
+    --color-warn-dim: oklch(0.92 0.05 88);
+    --color-danger: oklch(0.53 0.19 25);
+    --color-danger-dim: oklch(0.92 0.05 25);
+    --color-info: oklch(0.52 0.12 250);
+
+    --color-focus: oklch(0.55 0.15 62);
+
+    --shadow-card: 0 1px 0 0 oklch(0 0 0 / 0.02) inset, 0 12px 30px -22px oklch(0 0 0 / 0.35);
+    --shadow-pop: 0 24px 60px -28px oklch(0 0 0 / 0.35);
+  }
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: color-mix(in oklch, var(--color-accent) 35%, transparent);
+    color: var(--color-text);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+
+  hr {
+    border-color: var(--color-border);
+  }
+}
+
+@layer components {
+  /* Numbers, addresses, timestamps: always tabular, always mono. */
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1, "zero" 1;
+    letter-spacing: -0.01em;
+  }
+
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+  }
+
+  .grid-backdrop {
+    background-image:
+      linear-gradient(to right, color-mix(in oklch, var(--color-border) 45%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in oklch, var(--color-border) 45%, transparent) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 20%, transparent 78%);
+  }
+
+  .hairline {
+    border-color: color-mix(in oklch, var(--color-border) 70%, transparent);
+  }
+}
+
+/* ==========================================================================
+   Motion
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+@keyframes bulkhead-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.animate-pulse-slow {
+  animation: bulkhead-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes bulkhead-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-rise {
+  animation: bulkhead-rise 0.28s ease-out both;
+}

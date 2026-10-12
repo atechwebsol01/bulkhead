@@ -1,0 +1,178 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUST_VERSION: "1.84.0"
+  SOLANA_VERSION: "2.1.21"
+  ANCHOR_VERSION: "0.31.1"
+  NODE_VERSION: "22"
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # The cheapest gate, and the one that fails most often: does the program even
+  # type-check, is it formatted, and do the arithmetic unit tests pass?
+  # ---------------------------------------------------------------------------
+  rust:
+    name: rust — fmt, clippy, unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "programs/bulkhead -> target"
+
+      - name: cargo fmt
+        run: cargo fmt --all -- --check
+
+      # `--locked` on both: the committed Cargo.lock is part of the reviewed
+      # artefact, so a build that silently re-resolves is not the build that was
+      # audited. The commands here are deliberately the ones a contributor can
+      # reproduce locally, which is the point of this job being first and cheap.
+      - name: cargo clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: cargo test --lib (arithmetic + policy unit tests)
+        run: cargo test --manifest-path programs/bulkhead/Cargo.toml --lib --locked
+
+  # ---------------------------------------------------------------------------
+  # The differential check. Independent of Rust entirely, so it also acts as a
+  # canary: if this and `cargo test --lib` ever disagree, one of the two
+  # implementations of the vesting rule has drifted.
+  # ---------------------------------------------------------------------------
+  math:
+    name: vesting arithmetic — differential verification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: node scripts/verify-math.mjs
+
+  # ---------------------------------------------------------------------------
+  # The real thing: compile to SBF, then exercise the program through bankrun.
+  # ---------------------------------------------------------------------------
+  anchor:
+    name: anchor — build, IDL, integration tests
+    runs-on: ubuntu-latest
+    needs: rust
+    steps:
+      - uses: actions/checkout@v4
+
+      # Node is needed twice in this job: by scripts/check-idl.mjs after the
+      # build, and by `npm test` for the bankrun suite. It was previously not
+      # installed here at all, so those two steps depended on whatever Node the
+      # runner image happened to carry rather than on a pinned version.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "programs/bulkhead -> target"
+
+      - name: Install Solana CLI
+        run: |
+          curl -sSfL "https://release.anza.xyz/v${{ env.SOLANA_VERSION }}/install" | sh
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+
+      # Prebuilt release rather than `cargo install anchor-cli`, which takes
+      # ~10 minutes and adds no assurance over a checksummed binary.
+      - name: Install Anchor CLI
+        run: |
+          url="https://github.com/coral-xyz/anchor/releases/download/v${{ env.ANCHOR_VERSION }}/anchor-${{ env.ANCHOR_VERSION }}-x86_64-unknown-linux-gnu.tar.gz"
+          curl -sSfL "$url" -o /tmp/anchor.tar.gz
+          tar -xzf /tmp/anchor.tar.gz -C /tmp
+          sudo install -m 0755 "$(find /tmp -name anchor -type f | head -n1)" /usr/local/bin/anchor
+          anchor --version
+
+      # Informational only. The enforcing check is `check-idl.mjs` below, which
+      # reads declare_id! out of lib.rs, the entry in Anchor.toml, and the emitted
+      # IDL, and fails if the three disagree. An earlier draft used
+      # `anchor keys sync --check`, whose availability varies across Anchor
+      # releases — and a gate that depends on a flag existing is not a gate.
+      - name: anchor keys list (informational)
+        run: anchor keys list
+
+      # `npm ci`, not `npm install`: package-lock.json is committed precisely so
+      # that the suite below runs against the tree this job installs.
+      - name: Install JS dependencies
+        run: npm ci
+
+      - name: anchor build
+        run: anchor build
+
+      - name: Verify the IDL matches the committed program id
+        run: node scripts/check-idl.mjs
+
+      - name: Integration tests (bankrun, in-process)
+        run: npm test
+
+      - name: Upload build artefacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: bulkhead-program
+          path: |
+            target/deploy/bulkhead.so
+            target/idl/bulkhead.json
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------------------
+  # Frontend. Out of audit scope, but it is the thing a judge actually clicks.
+  # ---------------------------------------------------------------------------
+  app:
+    name: app — lint, unit tests, production build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  # ---------------------------------------------------------------------------
+  # Guard the number that gets quoted in the audit application. If the on-chain
+  # program grows substantially, the figure in the application has to change
+  # with it, and it is easy to forget.
+  # ---------------------------------------------------------------------------
+  loc:
+    name: lines of code drift check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Guard the audited LOC figure
+        run: node scripts/loc.mjs --check

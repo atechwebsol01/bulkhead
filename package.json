@@ -1,0 +1,49 @@
+{
+  "name": "bulkhead",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bulkhead — programmable streaming treasury vaults for Solana with a spend firewall",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bulkhead-labs/bulkhead.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "anchor build",
+    "test": "ts-mocha -p ./tsconfig.json -t 1000000 tests/**/*.test.ts",
+    "test:unit": "cargo test --manifest-path programs/bulkhead/Cargo.toml --lib",
+    "verify:math": "node scripts/verify-math.mjs",
+    "loc": "node scripts/loc.mjs",
+    "lint:rust": "cargo clippy --all-targets --all-features -- -D warnings",
+    "fmt:rust": "cargo fmt --all -- --check",
+    "idl": "anchor build && node scripts/check-idl.mjs"
+  },
+  "dependencies": {
+    "@coral-xyz/anchor": "0.31.1",
+    "@solana/spl-token": "^0.4.13",
+    "@solana/web3.js": "^1.98.0"
+  },
+  "devDependencies": {
+    "@types/chai": "^4.3.20",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.10.2",
+    "anchor-bankrun": "^0.5.0",
+    "chai": "^4.5.0",
+    "mocha": "^10.8.2",
+    "solana-bankrun": "^0.4.0",
+    "ts-mocha": "^10.1.0",
+    "typescript": "^5.7.2"
+  },
+  "overrides": {
+    "anchor-bankrun": {
+      "@coral-xyz/anchor": "$@coral-xyz/anchor"
+    }
+  },
+  "comments": {
+    "overrides": "anchor-bankrun@0.5.0 declares a peer range of @coral-xyz/anchor ^0.30.0. The program is built against 0.31.1 and the IDL is emitted in the 0.31 format, so mixing a 0.30 client in would deserialise it wrongly. The override pins the peer to the same version used everywhere else. Remove it once anchor-bankrun widens its range.",
+    "why-bankrun": "time-dependent tests (timelocks, cliffs, vesting) need to move the on-chain clock. bankrun exposes context.setClock(), which is instant and deterministic; the alternative is sleeping in wall-clock time against solana-test-validator, which makes the suite slow and flaky."
+  }
+}

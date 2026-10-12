@@ -1,0 +1,54 @@
+# Build context exclusions for the reproducible build image.
+#
+# Without this, `COPY programs ./programs` would drag a local `target/` directory
+# (hundreds of MB of host-compiled Rust artefacts) into the build context. More
+# importantly, a stale local `target/` inside the image could make a Docker build
+# appear to succeed using artefacts this image did not produce — which would
+# defeat the entire point of the image, which is that a reviewer can rebuild the
+# .so and compare a hash.
+#
+# The rule: the image builds from source, and only from source.
+
+# Rust / Anchor build output
+target/
+**/target/
+.anchor/
+test-ledger/
+*.so
+
+# Node
+node_modules/
+**/node_modules/
+.next/
+**/.next/
+app/out/
+*.tsbuildinfo
+
+# Package manager caches
+.npm/
+.pnpm-store/
+.turbo/
+
+# Version control and CI
+.git/
+.github/
+
+# Verification and reporting artefacts
+coverage/
+loc-report.json
+
+# Never in an image, under any circumstances
+.env
+.env.*
+!.env.example
+!app/.env.example
+*.key
+*-keypair.json
+id.json
+keypair.json
+
+# Docs and submission material are not needed to compile the program, and
+# excluding them keeps the context small. They are already in the git tag the
+# image is built from.
+docs/
+submission/
