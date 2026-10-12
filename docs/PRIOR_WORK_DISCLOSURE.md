@@ -64,7 +64,7 @@ Not required, and included because the alternative is a reviewer discovering the
   a passing suite here would be a straightforward lie, and it would be caught by the
   first CI run.
 - **The front end runs against a mock adapter.** `createOnchainAdapter()` is a
-  declared stub that throws; the UI is exercised by 30 tests against
+  declared stub that throws; the UI is exercised by 32 tests against
   `createMockAdapter()`. Nothing in the demo is faked, but nothing in the demo is
   on-chain either, until Stage 2.1 of `ROADMAP.md` is done.
 - **The upgrade authority is a single key.** Stated in `ARCHITECTURE.md` §11 and

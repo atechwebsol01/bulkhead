@@ -226,5 +226,5 @@ size for an ask.
 - **A4 — Competitive landscape.** `docs/COMPETITORS.md` §4, *including* where the
   differentiation is thin or absent. Volunteering this is more persuasive than being
   asked for it.
-- **A5 — Defects found during development.** All fifteen, with how each was found
+- **A5 — Defects found during development.** All sixteen, with how each was found
   (review vs. fuzzing vs. compiler), from `docs/VERIFICATION.md` §3.

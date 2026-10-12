@@ -74,6 +74,24 @@ describe("computeVested", () => {
     expect(computeVested(s, 500n)).toBe(0n);
   });
 
+  it("vests in full for an inverted schedule once now passes endTs", () => {
+    // `math.rs::vested_amount` checks `now >= end_ts` *before* the duration
+    // guard, so this returns the full amount. An earlier revision of this file
+    // tested the degenerate case first and returned 0 here, disagreeing with the
+    // chain about an impossible stream.
+    const s = stream({ startTs: 1_000n, cliffTs: 0n, endTs: 500n });
+    expect(computeVested(s, 600n)).toBe(1_000n);
+    expect(computeVested(s, 5_000n)).toBe(1_000n);
+  });
+
+  it("fails closed for an inverted schedule queried before endTs", () => {
+    // The one place this helper deliberately differs from the chain: on chain
+    // this is `Err(InvalidSchedule)`. Failing closed means 0, never the total.
+    const s = stream({ startTs: 1_000n, cliffTs: 0n, endTs: 500n });
+    expect(computeVested(s, 100n)).toBe(0n);
+    expect(computeVested(s, 499n)).toBe(0n);
+  });
+
   it("returns 0 for a zero-amount stream", () => {
     expect(computeVested(stream({ totalAmount: 0n }), 50n)).toBe(0n);
   });

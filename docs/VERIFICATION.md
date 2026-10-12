@@ -58,6 +58,12 @@ case where both are wrong in the same way because they were reasoned about once.
   the accounting identity from invariant A2 on every step:
   `outstanding == Σ_live (lifetime_payout - withdrawn)`.
 
+The oracle compares JavaScript against Rust. It does **not** compare against the third
+implementation of the same rule — the frontend's, in `app/lib/vesting.ts` — and that one
+had drifted from both. See §3.16, which is the argument for treating "reimplemented for
+the UI" as somewhere that needs a differential test, rather than a code comment
+asserting that the copies agree.
+
 ### 2.2 Rust host unit tests — `cargo test --lib`
 
 ```
@@ -87,7 +93,7 @@ one-word caveat on how it was run.
 |---|---|
 | `npx tsc --noEmit` | 0 errors |
 | `npm run build` | compiled; 6 routes — 5 prerendered, 1 server-rendered (`/app/vault/[address]`) |
-| `npm test` | 30 tests / 2 files passed |
+| `npm test` | 32 tests / 2 files passed |
 | `npm run lint` | 0 problems |
 
 All four were re-run after `@coral-xyz/anchor` was pinned from `^0.32.1` down to
@@ -405,6 +411,54 @@ and at a smaller scale: it is a claim a reader can check and find false, and fin
 false claim is what makes a reader re-check the true ones. The block now says what is
 actually the case — derived from the account layouts, dropping fields the UI does not
 read, adding fields the chain does not store.
+
+### 3.16 The frontend's vesting helper had drifted from the chain — found by diffing the three implementations
+
+The same vesting rule exists three times in this repository: `math.rs::vested_amount`
+(the deployed contract), `scripts/verify-math.mjs::vestedAmount` (the independent
+oracle), and `app/lib/vesting.ts::computeVested` (the UI). Two implementations is
+already one more than is comfortable; three is a standing invitation for one of them to
+drift, and one had.
+
+`math.rs` evaluates its guards in this order:
+
+```
+1. now < cliff_ts            -> Ok(0)
+2. now >= end_ts             -> Ok(total)
+3. duration = end_ts - start_ts
+4. duration <= 0             -> Err(InvalidSchedule)     <-- fail-closed
+```
+
+`app/lib/vesting.ts` evaluated the degenerate case **before** `now >= endTs`, and
+returned `now >= startTs ? totalAmount : 0n` from it. The consequence is narrow but
+real: for a schedule whose `endTs` precedes its `startTs` — impossible through
+`create_stream`, which is exactly why it is easy to get wrong — the chain returns the
+full amount once `now` passes `endTs`, while the UI returned `0`. The UI was
+*under*-reporting, which is the safe direction, but it is still the UI and the chain
+disagreeing about whether a stream had vested, under a docstring that claimed the file
+"intentionally mirrors the on-chain implementation".
+
+The helper now mirrors the branch order exactly, with the single unavoidable difference
+stated at the guard: this function is called from a render path and cannot return a
+`Result`, so where `vested_amount` returns `Err(InvalidSchedule)` it returns `0` — fail
+*closed*, never `totalAmount`.
+
+Two browser-independent checks make this concrete rather than argumentative:
+
+- A differential harness evaluating both branch orders against the chain order, which
+  reports 2 of 4 sampled inputs where the old order disagreed with the chain —
+  including the one where the chain pays in full and the old UI showed nothing.
+- Two new tests in `app/lib/__tests__/vesting.test.ts`. The first, for the inverted
+  schedule past `endTs`, **fails against the old ordering** and passes against the new
+  one, which is what makes it a regression test rather than a decoration. The second
+  pins the deliberate fail-closed difference so it cannot later be "fixed" back into a
+  mirror.
+
+The generalisable lesson is §2.1's, one layer up. Differential testing found the
+non-monotonic-clock defect because two implementations disagreed; a *third*
+implementation went unchecked because nothing compared it to either. Reimplementing a
+rule for the UI is fine. Reimplementing it without a test that ties it to the original
+is how the three quietly become three different rules.
 
 ---
 

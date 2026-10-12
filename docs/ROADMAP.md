@@ -145,7 +145,7 @@ uses (`createOnchainAdapter()` throws by design; see `app/README.md`).
 
 ### 2.2 Implement `createOnchainAdapter()`
 
-The front end's adapter interface exists and is exercised by 30 tests against a
+The front end's adapter interface exists and is exercised by 32 tests against a
 mock. The on-chain implementation is a declared stub. Wiring it is mostly mechanical
 and is the point at which the UI stops being a well-tested prototype.
 

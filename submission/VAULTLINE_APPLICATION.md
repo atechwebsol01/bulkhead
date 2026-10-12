@@ -279,7 +279,7 @@ quote above that becomes a discount with the team covering the overage.
 | `docs/INVARIANTS.md` | every guarantee as a numbered, falsifiable claim with a file citation, plus an explicit "invariants **not** claimed" section |
 | `docs/THREAT_MODEL.md` | 18 threats with residual severities, 6 accepted limitations, 6 explicit non-goals |
 | `docs/ARCHITECTURE.md` | account model with real field lists, PDA derivation, instruction surface with signer and freeze behaviour, rejected alternatives |
-| `docs/VERIFICATION.md` | what was executed and what was not; 15 defects found during development and how each was found |
+| `docs/VERIFICATION.md` | what was executed and what was not; 16 defects found during development and how each was found |
 | `docs/DEPENDENCY_PINS.md` | the exact pins, the commands, and why pinning is a security property |
 | `docs/ECONOMICS.md` | fee design and its trade-off, rent arithmetic, break-even, honest zero-revenue status |
 | `docs/COMPETITORS.md` | the landscape, and where the differentiation is thin or absent |
