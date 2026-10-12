@@ -128,18 +128,18 @@ regression test for exactly this in `tests/bulkhead.test.ts`.
 bulkhead/
 ├── programs/bulkhead/          ← the entire audit surface (1,841 LOC)
 │   └── src/
-│       ├── lib.rs              #program entrypoints
-│       ├── state.rs            #ProtocolConfig, VaultPolicy, Vault, Stream, RecipientAllowance
-│       ├── math.rs             #vesting + fee arithmetic (host-unit-testable)
-│       ├── instructions/       #protocol.rs, vault.rs, stream.rs
-│       ├── constants.rs        #hard, compiled-in ceilings
-│       ├── errors.rs           #grouped, self-describing error codes
+│       ├── lib.rs              # program entrypoints
+│       ├── state.rs            # ProtocolConfig, VaultPolicy, Vault, Stream, RecipientAllowance
+│       ├── math.rs             # vesting + fee arithmetic (host-unit-testable)
+│       ├── instructions/       # protocol.rs, vault.rs, stream.rs
+│       ├── constants.rs        # hard, compiled-in ceilings
+│       ├── errors.rs           # grouped, self-describing error codes
 │       └── events.rs
 ├── tests/bulkhead.test.ts      ← bankrun integration suite
 ├── scripts/
 │   ├── verify-math.mjs         ← independent reimplementation + differential test
 │   ├── check-idl.mjs           ← program-id / interface guard
-│   └── loc.mjs                 ← reproducible LOC count (dependency-free)
+│   └── loc.mjs                 ← reproducible LOC count, with a --check gate
 ├── docs/                       ← architecture, threat model, invariants, audit scope
 ├── submission/                 ← Vaultline application, Colosseum kit, pitch deck
 ├── app/                        ← Next.js front end (out of audit scope)
@@ -154,11 +154,12 @@ bulkhead/
 ```bash
 # Toolchain is pinned by rust-toolchain.toml and Anchor.toml.
 anchor build                    # program + IDL
-cargo test --manifest-path programs/bulkhead/Cargo.toml --lib   # arithmetic + policy
+cargo test --manifest-path programs/bulkhead/Cargo.toml --lib --locked
 npm test                        # bankrun integration suite
 node scripts/verify-math.mjs    # differential verification of the vesting rule
 node scripts/check-idl.mjs      # program-id + interface guard
-node scripts/loc.mjs            # reproducible LOC
+node scripts/loc.mjs            # reproducible LOC count
+node scripts/loc.mjs --check    # fails if the quoted LOC figure has drifted
 ```
 
 Everything above runs in CI (`.github/workflows/ci.yml`), and the
@@ -186,6 +187,8 @@ executed and what has not, stated plainly.
 | [`docs/COMPETITORS.md`](docs/COMPETITORS.md) | Honest comparison against Streamflow, Superfluid, Sablier, Squads |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | What happens after the audit |
 | [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) | Shot-by-shot demo video script |
+| [`docs/DEPENDENCY_PINS.md`](docs/DEPENDENCY_PINS.md) | Every version held back, why, and how to reproduce the decision |
+| [`docs/LINES_OF_CODE.md`](docs/LINES_OF_CODE.md) | The audit-scope count, and how it is produced |
 
 ---
 
