@@ -58,7 +58,9 @@ changes.
 
 - the view types (`VaultView`, `StreamView`, `PolicyView`, `ProtocolView`, …),
 - `useBulkhead()` — the hook every screen uses,
-- `computeVested()` — the pure vesting function, mirrored 1:1 by the program,
+- `computeVested()` — the pure vesting function. It mirrors the program's branch
+  order deliberately; `vesting.ts` documents the one difference that is
+  unavoidable, where the on-chain helper returns a `Result` and this one cannot,
 - `createMockAdapter()` — the default, deterministic implementation,
 - `createOnchainAdapter()` — the real one, currently a TODO that throws.
 
@@ -150,5 +152,10 @@ global; reduced-motion is respected.
   authority so every control is exercisable without a wallet extension.
 - Vault reads are not yet scoped to the connected wallet's authority. A real
   adapter would filter by `authority == wallet`.
-- `computeVested` is the source of truth for the UI. If the program changes its
-  vesting math, this function and its tests must change with it.
+- `computeVested` is the source of truth for the UI, and it mirrors
+  `programs/bulkhead/src/math.rs::vested_amount` branch for branch — including the
+  *order* of the guards, which is load-bearing. If the program changes its vesting
+  math, this function and its tests must change with it. The two are pinned
+  together by `app/lib/__tests__/vesting.test.ts`, which covers the inverted-
+  schedule case where an earlier revision of this file silently disagreed with the
+  chain about whether a stream had vested.
