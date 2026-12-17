@@ -86,9 +86,6 @@ id_ed25519*
 *.db
 *.log
 error_log
-CLAUDE.md
-CLAUDE.local.md
-.claude/
 .DS_Store
 Thumbs.db
 desktop.ini
